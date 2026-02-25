@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { VscDebugRestart } from "react-icons/vsc";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import confetti from "canvas-confetti";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { selectRecord, setRecord } from "@/features/recordSlice";
@@ -23,22 +23,24 @@ export default function TestResults({
 }) {
   const dispatch = useAppDispatch();
   const record = useAppSelector(selectRecord);
-  const [result, setResult] = useState<"completed" | "newRecord" | "first">(
-    "completed",
-  );
 
-  const spreadConfetti = () => {
+  type ConfettiOptions = Parameters<typeof confetti>[0] & {
+    colors?: string[];
+    scalar?: number;
+  };
+
+  const spreadConfetti = useCallback(() => {
     const count = 500;
     const defaults = {
       origin: { y: 0.4 },
+      colors: ["#f4dc71", "#4cd67a", "#d64c5a", "#1a7dff"],
     };
 
-    function fire(particleRatio: number, opts: confetti.Options) {
+    function fire(particleRatio: number, opts: ConfettiOptions) {
       confetti({
         ...defaults,
         ...opts,
         particleCount: Math.floor(count * particleRatio),
-        colors: ["#f4dc71", "#4cd67a", "#d64c5a", "#1a7dff"],
       });
     }
 
@@ -47,7 +49,11 @@ export default function TestResults({
     fire(0.35, { spread: 440, decay: 0.91, scalar: 0.8 });
     fire(0.1, { spread: 460, startVelocity: 25, decay: 0.92, scalar: 1.2 });
     fire(0.1, { spread: 460, startVelocity: 45 });
-  };
+  }, []);
+
+  const [result, setResult] = useState<"completed" | "newRecord" | "first">(
+    "completed",
+  );
 
   useEffect(() => {
     if (record === 0) {
@@ -60,7 +66,7 @@ export default function TestResults({
       localStorage.setItem("record", wpm.toString());
       spreadConfetti();
     }
-  }, [dispatch, record, wpm]);
+  }, [dispatch, record, wpm, spreadConfetti]);
 
   return (
     <div>
